@@ -3,7 +3,7 @@
 import useSWR from 'swr'
 import { createClient } from '@/lib/supabase/client'
 import type { Task, Settings, CreditHistory, CreditConsolidation } from '@/lib/types'
-import { CREDIT_CONFIG, getPerformanceRating } from '@/lib/types'
+import { CREDIT_CONFIG, getPerformanceRating, TASK_STATUS_CONFIG } from '@/lib/types'
 import { startOfDay, startOfWeek, endOfDay, endOfWeek, format } from 'date-fns'
 
 const supabase = createClient()
@@ -109,8 +109,13 @@ export function calculateDailyCredits(tasks: Task[], date: Date): { earned: numb
   
   dayTasks.forEach(task => {
     if (task.status === 'completed') {
+      // Concluída no prazo: ganha todos os créditos
       earned += task.credits
+    } else if (task.status === 'late') {
+      // Fora do prazo: perde metade dos créditos
+      lost += Math.ceil(task.credits * 0.5)
     } else if (task.status === 'missed') {
+      // Perdida: perde todos os créditos
       lost += task.credits
     }
   })
@@ -155,8 +160,10 @@ export function calculateWeeklyCredits(tasks: Task[], date: Date): {
     dailyBreakdown.push({ date: currentDay, earned, lost, capped })
   }
   
+  let tasksLate = 0
   weekTasks.forEach(task => {
     if (task.status === 'completed') tasksCompleted++
+    if (task.status === 'late') tasksLate++
     if (task.status === 'missed') tasksMissed++
   })
   
@@ -203,14 +210,14 @@ export async function deleteTask(id: string) {
 }
 
 export async function completeTask(task: Task) {
-  // Update task status
+  // Update task status - Concluída no Prazo: ganha todos os créditos
   await updateTask(task.id, { status: 'completed' })
   
-  // Add credits
+  // Add credits (positivo)
   await supabase.from('credit_history').insert({
     task_id: task.id,
     credits: task.credits,
-    reason: `Tarefa concluída: ${task.title}`,
+    reason: `Tarefa concluída no prazo: ${task.title} (+${task.credits} créditos)`,
   })
   
   // Update total credits
@@ -220,6 +227,32 @@ export async function completeTask(task: Task) {
       .from('settings')
       .update({ 
         total_credits: settings.total_credits + task.credits,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', settings.id)
+  }
+}
+
+export async function lateTask(task: Task) {
+  // Update task status - Fora do Prazo: perde metade dos créditos
+  await updateTask(task.id, { status: 'late' })
+  
+  const creditsLost = Math.ceil(task.credits * 0.5)
+  
+  // Deduct half credits (negativo)
+  await supabase.from('credit_history').insert({
+    task_id: task.id,
+    credits: -creditsLost,
+    reason: `Tarefa fora do prazo: ${task.title} (-${creditsLost} créditos)`,
+  })
+  
+  // Update total credits
+  const { data: settings } = await supabase.from('settings').select('*').single()
+  if (settings) {
+    await supabase
+      .from('settings')
+      .update({ 
+        total_credits: settings.total_credits - creditsLost,
         updated_at: new Date().toISOString(),
       })
       .eq('id', settings.id)

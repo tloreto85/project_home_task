@@ -4,7 +4,7 @@ export interface Task {
   description: string | null
   start_time: string
   duration_minutes: number
-  status: 'pending' | 'completed' | 'missed'
+  status: 'pending' | 'completed' | 'late' | 'missed'
   credits: number
   color: string
   created_at: string
@@ -80,6 +80,32 @@ export function getPerformanceColor(rating: PerformanceRating): string {
   }
   return colors[rating]
 }
+
+// Labels e configurações de status
+export const TASK_STATUS_CONFIG = {
+  pending: {
+    label: 'Pendente',
+    creditMultiplier: 0, // Não afeta créditos
+    color: 'text-gray-600 bg-gray-50',
+  },
+  completed: {
+    label: 'Concluída no Prazo',
+    creditMultiplier: 1, // Ganha créditos completos
+    color: 'text-green-600 bg-green-50',
+  },
+  late: {
+    label: 'Fora do Prazo',
+    creditMultiplier: -0.5, // Perde metade dos créditos
+    color: 'text-amber-600 bg-amber-50',
+  },
+  missed: {
+    label: 'Perdida',
+    creditMultiplier: -1, // Perde créditos completos
+    color: 'text-red-600 bg-red-50',
+  },
+} as const
+
+export type TaskStatus = keyof typeof TASK_STATUS_CONFIG
 
 export const TASK_COLORS = [
   { name: 'Azul', value: '#3b82f6' },
