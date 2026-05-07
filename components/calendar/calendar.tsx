@@ -15,9 +15,11 @@ import { TaskDialog } from '@/components/task-dialog'
 import { DayView } from './day-view'
 import { WeekView } from './week-view'
 import { MonthView } from './month-view'
-import { useTasks } from '@/hooks/use-tasks'
+import { useTasks, calculateWeeklyCredits } from '@/hooks/use-tasks'
 import { getDateRange, formatDate, generateWeeklyReport } from '@/lib/calendar-utils'
 import type { Task, ViewMode } from '@/lib/types'
+import { WeeklyGoalAlert } from '@/components/weekly-goal-alert'
+import { PerformanceDashboard } from '@/components/performance-dashboard'
 
 export function Calendar() {
   const { tasks, isLoading } = useTasks()
@@ -28,6 +30,9 @@ export function Calendar() {
   const [defaultDate, setDefaultDate] = useState<Date | undefined>()
 
   const { start, end } = getDateRange(currentDate, viewMode)
+
+  // Calcular créditos semanais para o alerta de metas
+  const weeklyStats = calculateWeeklyCredits(tasks, currentDate)
 
   const navigate = useCallback(
     (direction: 'prev' | 'next') => {
@@ -111,6 +116,7 @@ export function Calendar() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <PerformanceDashboard />
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="mr-2 h-4 w-4" />
             Exportar Semana
@@ -210,6 +216,9 @@ export function Calendar() {
         task={selectedTask}
         defaultDate={defaultDate}
       />
+
+      {/* Alerta de Meta Semanal */}
+      <WeeklyGoalAlert weeklyCredits={weeklyStats.total} />
     </div>
   )
 }
