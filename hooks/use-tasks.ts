@@ -133,6 +133,7 @@ export function calculateWeeklyCredits(tasks: Task[], date: Date): {
   total: number
   dailyBreakdown: Array<{ date: Date; earned: number; lost: number; capped: number }>
   tasksCompleted: number
+  tasksLate: number
   tasksMissed: number
 } {
   const weekStart = startOfWeek(date, { weekStartsOn: 0 })
@@ -146,6 +147,7 @@ export function calculateWeeklyCredits(tasks: Task[], date: Date): {
   let totalEarned = 0
   let totalLost = 0
   let tasksCompleted = 0
+  let tasksLate = 0
   let tasksMissed = 0
   const dailyBreakdown: Array<{ date: Date; earned: number; lost: number; capped: number }> = []
   
@@ -160,7 +162,6 @@ export function calculateWeeklyCredits(tasks: Task[], date: Date): {
     dailyBreakdown.push({ date: currentDay, earned, lost, capped })
   }
   
-  let tasksLate = 0
   weekTasks.forEach(task => {
     if (task.status === 'completed') tasksCompleted++
     if (task.status === 'late') tasksLate++
@@ -173,6 +174,7 @@ export function calculateWeeklyCredits(tasks: Task[], date: Date): {
     total: totalEarned - totalLost,
     dailyBreakdown,
     tasksCompleted,
+    tasksLate,
     tasksMissed,
   }
 }
@@ -267,7 +269,7 @@ export async function missTask(task: Task) {
   await supabase.from('credit_history').insert({
     task_id: task.id,
     credits: -task.credits,
-    reason: `Tarefa perdida: ${task.title}`,
+    reason: `Tarefa perdida: ${task.title} (-${task.credits} créditos)`,
   })
   
   // Update total credits
@@ -312,7 +314,7 @@ export async function consolidateDaily(tasks: Task[], date: Date) {
   })
   
   const tasksCompleted = dayTasks.filter(t => t.status === 'completed').length
-  const tasksMissed = dayTasks.filter(t => t.status === 'missed').length
+  const tasksMissed = dayTasks.filter(t => t.status === 'missed' || t.status === 'late').length
   
   const periodDate = format(date, 'yyyy-MM-dd')
   

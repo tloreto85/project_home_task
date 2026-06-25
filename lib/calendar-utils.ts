@@ -109,7 +109,14 @@ export function generateWeeklyReport(tasks: Task[], start: Date, end: Date) {
           const duration = task.duration_minutes >= 60 
             ? `${Math.floor(task.duration_minutes / 60)}h${task.duration_minutes % 60 > 0 ? ` ${task.duration_minutes % 60}min` : ''}`
             : `${task.duration_minutes}min`
-          const status = task.status === 'completed' ? '[OK]' : task.status === 'missed' ? '[X]' : '[ ]'
+          const status =
+            task.status === 'completed'
+              ? '[OK]'
+              : task.status === 'late'
+                ? '[ATRASO]'
+                : task.status === 'missed'
+                  ? '[X]'
+                  : '[ ]'
           
           report += `${status} ${timeRange} (${duration})\n`
           report += `   ${task.title}\n`
@@ -123,6 +130,7 @@ export function generateWeeklyReport(tasks: Task[], start: Date, end: Date) {
   
   const totalCredits = weekTasks.reduce((acc, task) => {
     if (task.status === 'completed') return acc + task.credits
+    if (task.status === 'late') return acc - Math.ceil(task.credits * 0.5)
     if (task.status === 'missed') return acc - task.credits
     return acc
   }, 0)
@@ -130,7 +138,8 @@ export function generateWeeklyReport(tasks: Task[], start: Date, end: Date) {
   report += `${'='.repeat(60)}\n`
   report += `RESUMO DA SEMANA\n`
   report += `Total de tarefas: ${weekTasks.length}\n`
-  report += `Concluídas: ${weekTasks.filter(t => t.status === 'completed').length}\n`
+  report += `Concluídas no prazo: ${weekTasks.filter(t => t.status === 'completed').length}\n`
+  report += `Fora do prazo: ${weekTasks.filter(t => t.status === 'late').length}\n`
   report += `Perdidas: ${weekTasks.filter(t => t.status === 'missed').length}\n`
   report += `Pendentes: ${weekTasks.filter(t => t.status === 'pending').length}\n`
   report += `Créditos da semana: ${totalCredits >= 0 ? '+' : ''}${totalCredits}\n`

@@ -204,10 +204,14 @@ export function PerformanceDashboard() {
         </div>
 
         {/* Estatísticas */}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
           <div className="rounded-lg border bg-green-50 p-3 text-center">
             <p className="text-2xl font-bold text-green-600">{weeklyStats.tasksCompleted}</p>
-            <p className="text-xs text-green-700">Tarefas Completas</p>
+            <p className="text-xs text-green-700">Concluídas no Prazo</p>
+          </div>
+          <div className="rounded-lg border bg-amber-50 p-3 text-center">
+            <p className="text-2xl font-bold text-amber-600">{weeklyStats.tasksLate}</p>
+            <p className="text-xs text-amber-700">Fora do Prazo</p>
           </div>
           <div className="rounded-lg border bg-red-50 p-3 text-center">
             <p className="text-2xl font-bold text-red-600">{weeklyStats.tasksMissed}</p>

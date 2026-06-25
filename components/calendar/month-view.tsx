@@ -95,7 +95,7 @@ export function MonthView({ date, tasks, onTaskClick, onSlotClick }: MonthViewPr
                         }}
                         className={`cursor-pointer truncate rounded px-1 py-0.5 text-[10px] font-medium text-white transition-opacity hover:opacity-80 ${
                           task.status === 'completed' ? 'opacity-60' : ''
-                        } ${task.status === 'missed' ? 'opacity-60 line-through' : ''}`}
+                        } ${task.status === 'late' ? 'opacity-60' : ''} ${task.status === 'missed' ? 'opacity-60 line-through' : ''}`}
                         style={{ backgroundColor: task.color }}
                       >
                         {task.title}

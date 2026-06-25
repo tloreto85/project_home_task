@@ -1,10 +1,11 @@
 'use client'
 
-import { Check, X, Clock } from 'lucide-react'
+import { Check, X, Clock, AlarmClock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatTimeRange } from '@/lib/calendar-utils'
-import { completeTask, missTask, useTasks, useSettings, useCreditHistory } from '@/hooks/use-tasks'
+import { completeTask, lateTask, missTask, useTasks, useSettings, useCreditHistory } from '@/hooks/use-tasks'
 import type { Task } from '@/lib/types'
+import { TASK_STATUS_CONFIG } from '@/lib/types'
 
 interface TaskCardProps {
   task: Task
@@ -17,26 +18,42 @@ export function TaskCard({ task, onClick, compact = false }: TaskCardProps) {
   const { mutate: mutateSettings } = useSettings()
   const { mutate: mutateHistory } = useCreditHistory()
 
-  async function handleComplete(e: React.MouseEvent) {
-    e.stopPropagation()
-    await completeTask(task)
+  function refresh() {
     mutateTasks()
     mutateSettings()
     mutateHistory()
+  }
+
+  async function handleComplete(e: React.MouseEvent) {
+    e.stopPropagation()
+    await completeTask(task)
+    refresh()
+  }
+
+  async function handleLate(e: React.MouseEvent) {
+    e.stopPropagation()
+    await lateTask(task)
+    refresh()
   }
 
   async function handleMiss(e: React.MouseEvent) {
     e.stopPropagation()
     await missTask(task)
-    mutateTasks()
-    mutateSettings()
-    mutateHistory()
+    refresh()
   }
 
-  const statusStyles = {
+  const statusStyles: Record<Task['status'], string> = {
     pending: 'border-l-4',
-    completed: 'border-l-4 opacity-60 bg-green-50',
-    missed: 'border-l-4 opacity-60 bg-red-50 line-through',
+    completed: 'border-l-4 opacity-70 bg-green-50',
+    late: 'border-l-4 opacity-70 bg-amber-50',
+    missed: 'border-l-4 opacity-70 bg-red-50 line-through',
+  }
+
+  const statusTextColor: Record<Task['status'], string> = {
+    pending: 'text-muted-foreground',
+    completed: 'text-green-600',
+    late: 'text-amber-600',
+    missed: 'text-red-600',
   }
 
   return (
@@ -64,8 +81,8 @@ export function TaskCard({ task, onClick, compact = false }: TaskCardProps) {
               {task.credits} crédito{task.credits > 1 ? 's' : ''}
             </span>
             {task.status !== 'pending' && (
-              <span className={task.status === 'completed' ? 'text-green-600' : 'text-red-600'}>
-                ({task.status === 'completed' ? 'Concluída' : 'Perdida'})
+              <span className={statusTextColor[task.status]}>
+                ({TASK_STATUS_CONFIG[task.status].label})
               </span>
             )}
           </div>
@@ -78,16 +95,25 @@ export function TaskCard({ task, onClick, compact = false }: TaskCardProps) {
               variant="ghost"
               className="h-7 w-7 text-green-600 hover:bg-green-100 hover:text-green-700"
               onClick={handleComplete}
-              title="Marcar como concluída"
+              title="Concluída no prazo (créditos totais)"
             >
               <Check className="h-4 w-4" />
             </Button>
             <Button
               size="icon"
               variant="ghost"
+              className="h-7 w-7 text-amber-600 hover:bg-amber-100 hover:text-amber-700"
+              onClick={handleLate}
+              title="Fora do prazo (perde metade dos créditos)"
+            >
+              <AlarmClock className="h-4 w-4" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
               className="h-7 w-7 text-red-600 hover:bg-red-100 hover:text-red-700"
               onClick={handleMiss}
-              title="Marcar como perdida"
+              title="Perdida (perde todos os créditos)"
             >
               <X className="h-4 w-4" />
             </Button>
