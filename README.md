@@ -23,8 +23,8 @@ Aplicação web estilo Google Agenda para gerenciar as tarefas diárias do seu f
 - [React 19](https://react.dev/)
 - [TypeScript](https://www.typescriptlang.org/)
 - [Tailwind CSS 4](https://tailwindcss.com/)
-- [Supabase](https://supabase.com/) (banco de dados PostgreSQL)
-- [SWR](https://swr.vercel.app/) para data fetching
+- **localStorage** do navegador (persistência dos dados, sem back-end)
+- [SWR](https://swr.vercel.app/) para gerenciamento de estado
 
 ---
 
@@ -66,24 +66,7 @@ code .
 pnpm install
 ```
 
-### 4. Configurar as variáveis de ambiente
-
-Crie um arquivo chamado `.env.local` na raiz do projeto (você pode copiar o modelo do `.env.example`):
-
-```bash
-cp .env.example .env.local
-```
-
-Em seguida, preencha com as suas credenciais do Supabase:
-
-```bash
-NEXT_PUBLIC_SUPABASE_URL=sua_url_do_supabase
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sua_chave_anonima_do_supabase
-```
-
-> **Onde encontrar essas credenciais:** No v0, abra o menu de configurações (ícone de engrenagem no canto superior direito) e vá até a aba **Vars**. Lá estarão as variáveis `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-
-> **Importante:** Sem essas variáveis a aplicação não conseguirá se conectar ao banco de dados.
+> **Sem variáveis de ambiente:** esta aplicação não precisa de banco de dados nem de credenciais. Todos os dados são salvos automaticamente no `localStorage` do próprio navegador.
 
 ---
 
@@ -144,24 +127,24 @@ A aplicação também ficará disponível em **http://localhost:3000**.
 ├── hooks/
 │   └── use-tasks.ts      # Lógica de tarefas e créditos
 ├── lib/
-│   ├── supabase/         # Clientes Supabase (browser e server)
+│   ├── local-storage.ts  # Camada de persistência no navegador (localStorage)
 │   ├── calendar-utils.ts # Utilitários de data e exportação
 │   └── types.ts          # Tipos e configurações de créditos
-└── .env.example          # Modelo de variáveis de ambiente
+└── ...
 ```
 
 ---
 
-## Banco de dados
+## Armazenamento de dados
 
-O projeto utiliza o Supabase com as seguintes tabelas:
+Todos os dados são salvos localmente no `localStorage` do navegador — não há back-end nem banco de dados externo. As seguintes coleções são persistidas:
 
 - **`tasks`** — tarefas com título, descrição, horário, duração, status e créditos.
 - **`credit_history`** — histórico de créditos obtidos e perdidos.
 - **`settings`** — total de créditos acumulados.
 - **`credit_consolidation`** — consolidação diária e semanal do desempenho.
 
-> As tabelas já estão criadas no seu projeto Supabase. Caso queira recriá-las em outro projeto, será necessário replicar essas estruturas.
+> Como os dados ficam no navegador, eles são específicos de cada dispositivo/navegador e serão apagados se você limpar os dados do site.
 
 ---
 
